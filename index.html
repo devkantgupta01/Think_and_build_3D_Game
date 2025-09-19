@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxelCraft Preview — 3D Shape Builder</title>
+  <meta name="description" content="A preview UI for the 3D shape builder — click to place and stack shapes" />
+  <link rel="icon" href="/textures/logo.svg" type="image/svg+xml" />
+   <link rel="stylesheet" href="style.css"> 
+
+  <!-- Google font (optional) -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* --- Global layout --- */
+    :root {
+      --bg-1: #0f1113;
+      --bg-2: #1a2630;
+      --panel-bg: rgba(0,0,0,0.6);
+      --accent: #4caf50;
+      --muted: #888;
+      --white: #ffffff;
+    }
+    html,body,#root { height:100%; width:100%; margin:0; padding:0; }
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      color: var(--white);
+      overflow: hidden;
+    }
+
+    /* root app canvas container (React will mount into #root) */
+    #root { width:100vw; height:100vh; position:relative; }
+
+    /* Loading screen */
+    #loading-screen {
+      position:fixed; inset:0;
+      display:flex; align-items:center; justify-content:center; flex-direction:column;
+      z-index:9999; background: rgba(6,8,10,0.96);
+    }
+    .loading-container h1 { color: var(--accent); font-size:42px; margin:0 0 16px; }
+    .progress-bar { width:320px; height:14px; background:#222; border-radius:8px; overflow:hidden; }
+    .progress-bar-fill { height:100%; width:0%; background:var(--accent); transition:width .3s; }
+    .loading-text { margin-top:12px; color:var(--muted); font-size:14px; }
+
+    /* UI container overlays */
+    .ui-container { position:absolute; inset:0; pointer-events:none; z-index:50; }
+
+    /* Tool panel centered bottom */
+    .tool-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      border-radius:10px;
+      padding:8px;
+      display:flex;
+      gap:10px;
+      pointer-events:auto;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    }
+    .tool-button {
+      width:56px; height:56px; border-radius:8px;
+      background:#222; display:flex; align-items:center; justify-content:center;
+      cursor:pointer; transition: transform .12s, background .12s;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .tool-button:hover { transform: translateY(-3px); background:#2b2b2b; }
+    .tool-button.active { background: var(--accent); }
+
+    /* Color picker block (top-right) */
+    .color-picker {
+      position:absolute; top:18px; right:18px; pointer-events:auto;
+      background: var(--panel-bg); padding:8px; border-radius:10px; display:flex; gap:8px; align-items:center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    }
+    .color-option { width:32px; height:32px; border-radius:6px; cursor:pointer; border:2px solid transparent; }
+    .color-option.active { border-color:var(--white); transform:scale(1.05); }
+
+    /* Instructions panel top-left */
+    .instructions {
+      position:absolute; top:18px; left:18px; pointer-events:auto;
+      background:var(--panel-bg); padding:10px 12px; border-radius:8px; max-width:320px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    }
+    .instructions h3 { margin:0 0 6px 0; font-size:16px; color:var(--accent); }
+    .instructions p { margin:4px 0; font-size:13px; color:var(--muted); }
+
+    /* Camera / physics toggles */
+    .camera-toggle, .physics-toggle {
+      position:absolute; left:50%; transform:translateX(-50%); pointer-events:auto;
+      background:var(--panel-bg); padding:8px 12px; border-radius:8px; margin-top:0;
+      cursor:pointer; top: 18px; font-size:14px; color:var(--white);
+    }
+    .physics-toggle { top: 60px; }
+
+    /* small responsive tweaks */
+    @media (max-width:600px) {
+      .tool-panel { bottom: 12px; gap:6px; padding:6px; }
+      .tool-button{ width:44px; height:44px; }
+      .color-picker { right:10px; top:10px; }
+      .instructions { left:10px; top:10px; max-width:220px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- root where React/Vite will mount the app -->
+  <div id="root"></div>
+
+
+
+  <!-- Overlay UI (replace existing overlay) -->
+<div class="ui-container" id="ui-container" aria-hidden="false">
+
+  <!-- Top-left: Instructions -->
+  <!-- <aside class="panel instructions" id="instructions" aria-label="Instructions">
+    <h3>Controls</h3>
+    <ul>
+      <li>Click / Tap: place / stack shapes on grid</li>
+      <li>Drag: select and move (if enabled)</li>
+      <li>Delete: remove selected shape (or press Delete)</li>
+      <li>Ctrl+Z / Ctrl+Y : Undo / Redo</li>
+    </ul>
+  </aside> -->
+
+  <!-- Top-center: Camera & Physics toggles -->
+  <div class="top-center">
+    <div class="panel inline-panel" id="camera-panel" role="group" aria-label="Camera controls">
+      <button id="camera-toggle" class="small-btn">Camera: Orbit</button>
+    </div>
+
+    <div class="panel inline-panel" id="physics-panel" role="group" aria-label="Physics controls">
+      <button id="physics-toggle" class="small-btn">Physics: On</button>
+    </div>
+  </div>
+
+
+
+  <!-- Bottom-center: Tool panel -->
+  <nav class="panel tool-panel" id="tool-panel" role="toolbar" aria-label="Tools">
+    <button class="tool-button active" id="btn-add" title="Add shape">Add</button>
+    <button class="tool-button" id="btn-select" title="Select shape">Select</button>
+    <button class="tool-button" id="btn-delete" title="Delete selected">Del</button>
+  </nav>
+</div>
+
+
+  <!-- Optional physics engine script (ONLY if you use Ammo); we recommend cannon-es and @react-three/cannon for R3F,
+       so you can remove this unless you specifically rely on ammo.js -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/ammo.js@0.0.10/ammo.js"></script> -->
+
+  <!-- Vite / React entry (your src/main.jsx) -->
+  <script type="module" src="/src/main.jsx"></script>
+
+  <script>
+    // Small client-side helpers for the static UI while the React app boots.
+    // (React app should manage actual behavior; these are only fallback helpers)
+    (function () {
+      // progress simulation (will be hidden by React once app is ready)
+      const progress = document.getElementById('progressFill');
+      const text = document.getElementById('loadingText');
+      let p = 0;
+      const t = setInterval(() => {
+        p = Math.min(100, p + Math.random() * 15);
+        if (progress) progress.style.width = p + '%';
+        if (p >= 100) {
+          clearInterval(t);
+          if (text) text.textContent = 'Almost ready...';
+          setTimeout(() => {
+            const screen = document.getElementById('loading-screen');
+            if (screen) screen.style.opacity = '0';
+            setTimeout(() => screen && (screen.style.display = 'none'), 600);
+          }, 400);
+        }
+      }, 250);
+
+      // Quick UI: toggles (these are simple and non-invasive — React can take over these DOM elements)
+      const cameraToggle = document.getElementById('camera-toggle');
+      const physicsToggle = document.getElementById('physics-toggle');
+      if (cameraToggle) cameraToggle.addEventListener('click', () => {
+        cameraToggle.textContent = cameraToggle.textContent.includes('Orbit') ? 'Camera: First-Person' : 'Camera: Orbit';
+      });
+      if (physicsToggle) physicsToggle.addEventListener('click', () => {
+        physicsToggle.textContent = physicsToggle.textContent.includes('On') ? 'Physics: Off' : 'Physics: On';
+      });
+
+      // Color picker quick UI (highlight active)
+      document.querySelectorAll('.color-option').forEach(el => {
+        el.addEventListener('click', () => {
+          document.querySelectorAll('.color-option').forEach(x => x.classList.remove('active'));
+          el.classList.add('active');
+          // If you want to feed this into React, you can read the color via dataset:
+          // const color = el.dataset.color;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

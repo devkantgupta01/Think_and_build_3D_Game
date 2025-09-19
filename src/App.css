@@ -1,0 +1,100 @@
+/* Overlay layout - replace previous overlay styles with this block */
+.ui-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* allow clicks to fall through except on panels */
+  z-index: 50;
+  font-family: "Roboto", sans-serif;
+}
+
+/* shared panel style */
+.panel {
+  pointer-events: auto; /* enable interaction inside panels */
+  background: rgba(0,0,0,0.56);
+  border-radius: 10px;
+  padding: 10px;
+  color: #e9eef3;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+}
+
+/* Top-left instructions */
+.instructions {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 300px;
+  font-size: 13px;
+}
+.instructions h3 { margin: 0 0 6px; color: #7be28a; font-size: 15px; }
+.instructions ul { margin: 4px 0 0 16px; padding: 0; color: #c9d6df; }
+
+/* Top-center controls */
+.top-center {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.inline-panel { display:inline-flex; gap:8px; align-items:center; padding:8px 10px; }
+
+/* Top-right color picker */
+.color-panel {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 8px;
+}
+.color-row { display:flex; gap:8px; align-items:center; }
+.color-option {
+  width: 34px; height: 34px; border-radius: 6px; border: 2px solid transparent; cursor: pointer;
+  box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+}
+.color-option.active { outline: 2px solid #fff; transform: scale(1.05); }
+
+/* Bottom-center tool panel */
+.tool-panel {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  align-items: center;
+}
+.tool-button {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #171717;
+  color: #eee;
+  border: 1px solid rgba(255,255,255,0.03);
+  cursor: pointer;
+  transition: transform .12s, background .12s;
+}
+.tool-button:hover { transform: translateY(-2px); background:#222; }
+.tool-button.active { background: #2e7d32; }
+
+/* small-button used in top-center */
+.small-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #171717;
+  color: #ddd;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+
+/* responsiveness */
+@media (max-width: 880px) {
+  .instructions { width: 220px; top: 10px; left: 10px; font-size: 12px; }
+  .color-panel { top: 10px; right: 10px; }
+  .top-center { left: auto; right: 50px; transform: none; }
+  .tool-panel { bottom: 12px; left: 12px; transform: none; flex-direction: row; gap: 8px; }
+}
+@media (max-width: 520px) {
+  .tool-panel { flex-direction: column; left: 50%; transform: translateX(-50%); bottom: 12px; }
+  .color-row { gap:6px; }
+}
